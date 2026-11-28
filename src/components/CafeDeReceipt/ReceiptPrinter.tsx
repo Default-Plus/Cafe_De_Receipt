@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import ReceiptPaper, { ReceiptData } from './ReceiptPaper';
 
 interface ReceiptPrinterProps {
@@ -27,13 +27,7 @@ export default function ReceiptPrinter({ onReceiptPrinted }: ReceiptPrinterProps
 
   const [currentReceipt, setCurrentReceipt] = useState<ReceiptData | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
-  const [showLiveDraft, setShowLiveDraft] = useState(true);
   const [printedNotice, setPrintedNotice] = useState(false);
-  const [draftTimestamp, setDraftTimestamp] = useState('----. --. --.');
-
-  useEffect(() => {
-    setDraftTimestamp(formatKoreanTimestamp(new Date()));
-  }, []);
 
   const activeMainText = mode === 'letter' ? letterBody : goal;
   const hasAnyDraft =
@@ -43,7 +37,6 @@ export default function ReceiptPrinter({ onReceiptPrinted }: ReceiptPrinterProps
 
   const handleModeChange = (nextMode: 'goal' | 'letter') => {
     setMode(nextMode);
-    setShowLiveDraft(true);
     setPrintedNotice(false);
   };
 
@@ -51,9 +44,6 @@ export default function ReceiptPrinter({ onReceiptPrinted }: ReceiptPrinterProps
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     setter(e.target.value);
-    if (!showLiveDraft) {
-      setShowLiveDraft(true);
-    }
     if (printedNotice) {
       setPrintedNotice(false);
     }
@@ -68,7 +58,6 @@ export default function ReceiptPrinter({ onReceiptPrinted }: ReceiptPrinterProps
       setGoal('');
       setInspiration('');
     }
-    setShowLiveDraft(true);
     setPrintedNotice(false);
   };
 
@@ -85,7 +74,6 @@ export default function ReceiptPrinter({ onReceiptPrinted }: ReceiptPrinterProps
     }
 
     const formattedDate = formatKoreanTimestamp(new Date());
-    setDraftTimestamp(formattedDate);
 
     const newReceipt: ReceiptData = {
       id: Date.now().toString(),
@@ -98,7 +86,6 @@ export default function ReceiptPrinter({ onReceiptPrinted }: ReceiptPrinterProps
     };
 
     setCurrentReceipt(newReceipt);
-    setShowLiveDraft(false);
     setIsPrinting(true);
     setPrintedNotice(false);
     onReceiptPrinted(newReceipt);
@@ -115,20 +102,6 @@ export default function ReceiptPrinter({ onReceiptPrinted }: ReceiptPrinterProps
       handlePrint();
     }
   };
-
-  const draftReceipt: ReceiptData = {
-    id: 'live-draft',
-    type: mode,
-    goal: activeMainText,
-    inspiration: mode === 'goal' ? inspiration : '',
-    recipient: mode === 'letter' ? recipient : undefined,
-    sender: mode === 'letter' ? sender : undefined,
-    timestamp: draftTimestamp,
-  };
-
-  const displayedReceipt =
-    !showLiveDraft && currentReceipt ? currentReceipt : draftReceipt;
-  const isDisplayingDraft = showLiveDraft || !currentReceipt;
 
   return (
     <div
@@ -337,31 +310,61 @@ export default function ReceiptPrinter({ onReceiptPrinted }: ReceiptPrinterProps
                 className={`w-1.5 h-1.5 rounded-full transition-colors ${
                   isPrinting
                     ? 'bg-[#8C6239] animate-pulse'
-                    : isDisplayingDraft
-                    ? 'bg-[#A89E91]'
-                    : 'bg-emerald-700/75'
+                    : currentReceipt
+                    ? 'bg-emerald-700/75'
+                    : 'bg-[#A89E91]'
                 }`}
               />
-              {isPrinting ? 'PRINTING' : isDisplayingDraft ? 'DRAFT' : 'PRINTED'}
+              {isPrinting ? 'PRINTING' : currentReceipt ? 'PRINTED' : 'READY'}
             </span>
           </div>
 
           {/* Thermal Printer Feed Slot */}
           <div className="w-[88%] max-w-[360px] h-3 rounded-full bg-[#312B26] border border-[#1C1917]/25 shadow-[inset_0_2px_5px_rgba(0,0,0,0.65)] z-10 relative" />
 
-          {/* Paper Output Stage with Subtle Feed Lip Shadow */}
-          <div className="w-full flex justify-center -mt-1.5 pt-1.5 pb-1 overflow-hidden relative">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 w-[84%] max-w-[350px] h-4 bg-gradient-to-b from-[#1C1917]/15 to-transparent z-10"
-            />
-            <ReceiptPaper
-              key={displayedReceipt.id}
-              receipt={displayedReceipt}
-              isPrinting={isPrinting}
-              isDraft={isDisplayingDraft}
-              showSaveButton={!isDisplayingDraft}
-            />
+          {/* Paper Output Stage */}
+          <div className="w-full flex justify-center -mt-1.5 pt-1.5 pb-1 overflow-hidden relative min-h-[340px]">
+            {currentReceipt ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 w-[84%] max-w-[350px] h-4 bg-gradient-to-b from-[#1C1917]/15 to-transparent z-10"
+                />
+                <ReceiptPaper
+                  key={currentReceipt.id}
+                  receipt={currentReceipt}
+                  isPrinting={isPrinting}
+                  showSaveButton={true}
+                />
+              </>
+            ) : (
+              <div className="w-full max-w-[340px] mt-5 mb-2 rounded-2xl border border-dashed border-[#231F1B]/12 bg-[#F1ECE2]/45 flex flex-col items-center justify-center text-center px-6 py-12 space-y-3">
+                <div className="w-9 h-9 rounded-full bg-[#FAF7F1] border border-[#231F1B]/10 flex items-center justify-center text-[#8C8275]">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                    <path d="M8 8h8" />
+                    <path d="M8 12h6" />
+                  </svg>
+                </div>
+                <p className="font-serifKr text-[13px] text-[#5C5349] leading-relaxed">
+                  문장을 적고 출력 버튼을 누르면
+                  <br />
+                  이곳으로 영수증이 내려옵니다.
+                </p>
+                <span className="text-[10px] font-receipt tracking-[0.18em] uppercase text-[#9A8F81]">
+                  Waiting for print
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>

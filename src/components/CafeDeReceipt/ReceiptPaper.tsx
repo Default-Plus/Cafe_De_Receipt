@@ -16,7 +16,6 @@ export interface ReceiptData {
 interface ReceiptPaperProps {
   receipt: ReceiptData;
   isPrinting?: boolean;
-  isDraft?: boolean;
   showSaveButton?: boolean;
   onDelete?: (id: string) => void;
 }
@@ -26,7 +25,6 @@ const BARCODE_WIDTHS = [2, 1, 3, 1, 4, 1, 2, 3, 1, 2, 4, 1, 3, 2, 1, 2, 3, 1];
 export default function ReceiptPaper({
   receipt,
   isPrinting = false,
-  isDraft = false,
   showSaveButton = true,
   onDelete,
 }: ReceiptPaperProps) {
@@ -57,8 +55,8 @@ export default function ReceiptPaper({
       <div
         id={`receipt-paper-${id}`}
         className={`w-full bg-[#fbf9f5] text-zinc-800 p-7 sm:p-8 font-receipt text-sm border-t-8 border-dashed border-zinc-400/40 transition-all duration-700 ease-out origin-top relative ${
-          isPrinting ? 'animate-receipt-print' : 'translate-y-0'
-        } ${isDraft ? 'opacity-90' : 'opacity-100'}`}
+          isPrinting ? 'animate-receipt-print' : 'opacity-100 translate-y-0'
+        }`}
         style={{
           boxShadow:
             '0 20px 36px -12px rgba(70, 52, 32, 0.24), 0 4px 12px -4px rgba(70, 52, 32, 0.08)',
@@ -163,13 +161,7 @@ export default function ReceiptPaper({
         </div>
       </div>
 
-      {isDraft && !isPrinting && (
-        <span className="mt-3.5 text-[11px] font-receipt tracking-[0.16em] uppercase text-[#786E62]">
-          Live Preview · 인쇄하면 보관함에 저장됩니다
-        </span>
-      )}
-
-      {showSaveButton && !isPrinting && !isDraft && (
+      {showSaveButton && !isPrinting && (
         <button
           type="button"
           onClick={handleDownloadImage}
